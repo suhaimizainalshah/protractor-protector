@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Measurement evidence: Protractor Protector</title><link rel="icon" href="icons/logo.svg" type="image/svg+xml"><link rel="icon" href="icons/icon32.png" type="image/png" sizes="32x32">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#16181d;--muted:#5a6272;--line:#d5d9e2;--acc:#1f4fd1;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1b1e26;--ink:#edf0f6;--muted:#a3abbb;--line:#2d323e;--acc:#86a8ff;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:1180px;margin:0 auto;padding:18px}
+header{display:flex;align-items:center;gap:10px}h1{font-size:20px;margin:0}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}label{display:grid;gap:3px;font-size:13px;font-weight:650;color:var(--muted)}input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:220px}
+button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 16px;cursor:pointer}.pri{background:var(--acc);border-color:var(--acc);color:#fff}:focus-visible{outline:3px solid #f6c744;outline-offset:2px}
+canvas{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block;margin-top:12px}.hint{color:var(--muted);font-size:13px}
+</style></head>
+<body><main>
+<header><img src="icons/icon48.png" alt="" width="36" height="36"><h1 id="h">Measurement evidence</h1></header>
+<section class="card" id="ev">
+  <p class="hint" id="sum"></p>
+  <div class="row"><label>Student name <input id="name" autocomplete="name" placeholder="Your name"></label><label>Task or question (optional) <input id="task" placeholder="e.g. Question 3: angle ABC"></label></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="dl">Download the image</button><button id="copy">Copy the image</button><span class="hint" id="st" aria-live="polite"></span></div>
+  <canvas id="c" role="img" aria-label="The screenshot with the protractor, and an evidence strip"></canvas>
+</section>
+<section class="card" id="help" hidden>
+  <p><b>Chrome doesn’t let extensions draw on this page.</b> That’s true of Chrome’s own pages (new tabs, settings, the Chrome Web Store) and of <b>PDFs opened in Chrome’s built-in PDF viewer</b>.</p>
+  <ul><li><b>A PDF worksheet?</b> Open it in a web-page PDF viewer instead, such as If Leaves Weave, or take a screenshot of it and open the picture in a tab. Then click Protractor Protector.</li>
+  <li><b>A file on your computer</b> (its address starts with <code>file://</code>)? Go to <code>chrome://extensions</code>, choose <b>Details</b> under Protractor Protector, and switch on <b>Allow access to file URLs</b>.</li>
+  <li><b>A normal website?</b> Reload the page, then click the Protractor Protector button once.</li></ul>
+  <p class="hint" id="why"></p></section>
+</main><script src="shot.js"></script></body></html>

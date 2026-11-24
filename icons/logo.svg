@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Protractor Protector">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#2453d6"/>
+  <path d="M 15 90 A 49 49 0 0 1 113 90 Z" fill="#ffffff"/>
+  <path d="M 43 90 A 21 21 0 0 1 85 90 Z" fill="#2453d6"/>
+  <g stroke="#2453d6" stroke-width="3.2" stroke-linecap="round">
+    <line x1="19" y1="90" x2="27" y2="90"/><line x1="21.3" y1="77.3" x2="28.7" y2="79.3"/><line x1="28.1" y1="65.5" x2="33.9" y2="70.5"/><line x1="38.5" y1="56.6" x2="42.6" y2="63.2"/>
+    <line x1="51.3" y1="51.9" x2="53.1" y2="59.4"/><line x1="64" y1="44" x2="64" y2="56"/><line x1="76.7" y1="51.9" x2="74.9" y2="59.4"/><line x1="89.5" y1="56.6" x2="85.4" y2="63.2"/>
+    <line x1="99.9" y1="65.5" x2="94.1" y2="70.5"/><line x1="106.7" y1="77.3" x2="99.3" y2="79.3"/><line x1="109" y1="90" x2="101" y2="90"/>
+  </g>
+  <rect x="15" y="88" width="98" height="4" fill="#ffffff"/>
+  <line x1="64" y1="90" x2="36" y2="49" stroke="#f6c744" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="64" cy="90" r="7" fill="#f6c744"/>
+</svg>
