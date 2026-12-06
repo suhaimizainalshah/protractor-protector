@@ -45,4 +45,5 @@ Protractor Protector runs only on the tab where you open it, and only after you 
 `manifest.json`, `background.js`, `overlay.js` (the protractor), `shot.html` and `shot.js` (the evidence page) and `icons/`.
 
 ## Licence
-All rights reserved until a licence is added.
+
+MIT — see [LICENSE](LICENSE).
