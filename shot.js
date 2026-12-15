@@ -6,13 +6,13 @@ else chrome.storage.session.get("shot").then(({ shot }) => {
   const img = new Image(); img.onload = () => render(); img.src = shot.img;
   try { $("#name").value = localStorage.getItem("pp-name") || ""; } catch {}
   const when = new Date(shot.at), host = (() => { try { return new URL(shot.url).hostname; } catch { return ""; } })();
-  const angleText = shot.angle ? `${shot.angle}°${shot.reflex ? ` (reflex ${shot.reflex}°)` : ""}` : "not measured";
-  $("#sum").textContent = `Angle measured: ${angleText} · ${shot.mode === "half" ? "half" : "full"} protractor, turned ${shot.rotation}° · ${host} · ${when.toLocaleString()}`;
+  const angleText = shot.bearing ? `bearing ${shot.bearing}° (back bearing ${shot.backBearing}°)` : shot.angle ? `${shot.angle}°${shot.reflex ? ` (reflex ${shot.reflex}°)` : ""}` : "not measured";
+  $("#sum").textContent = `${shot.bearing ? "Bearing" : "Angle"} measured: ${angleText} · ${shot.mode === "half" ? "half" : "full"} protractor, turned ${shot.rotation}° · ${host} · ${when.toLocaleString()}`;
   function render() {
     const c = $("#c"), x = c.getContext("2d"), W = img.naturalWidth, strip = Math.round(Math.max(110, W * .075)); c.width = W; c.height = img.naturalHeight + strip;
     x.drawImage(img, 0, 0); x.fillStyle = "#ffffff"; x.fillRect(0, img.naturalHeight, W, strip); x.fillStyle = "#1f4fd1"; x.fillRect(0, img.naturalHeight, W, 6);
     const f = Math.round(strip * .2), y0 = img.naturalHeight + strip * .36, pad = Math.round(strip * .3); x.textBaseline = "middle";
-    x.fillStyle = "#16181d"; x.font = `800 ${Math.round(f * 1.5)}px system-ui, sans-serif`; x.fillText(`Angle: ${angleText}`, pad, y0);
+    x.fillStyle = "#16181d"; x.font = `800 ${Math.round(f * 1.5)}px system-ui, sans-serif`; x.fillText(`${shot.bearing ? "Bearing" : "Angle"}: ${angleText}`, pad, y0);
     x.font = `600 ${f}px system-ui, sans-serif`; x.fillStyle = "#33363c"; const name = $("#name").value.trim(), task = $("#task").value.trim();
     x.fillText([name && `Student: ${name}`, task].filter(Boolean).join("   ·   ") || "Add a name and task above", pad, y0 + f * 1.7);
     x.textAlign = "right"; x.fillStyle = "#5a6272"; x.fillText(`${host} · ${when.toLocaleString()}`, W - pad, y0); x.fillText("Measured with Protractor Protector", W - pad, y0 + f * 1.7); x.textAlign = "left";

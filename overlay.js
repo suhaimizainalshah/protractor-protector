@@ -7,8 +7,8 @@ const host = document.createElement("div"); host.id = "protractor-protector";
 host.style.cssText = "position:fixed;inset:0;z-index:2147483646;pointer-events:none";
 const root = host.attachShadow({ mode: "open" });
 const R = 210, INK = { blue: "#1f4fd1", black: "#16181d", red: "#c0262d", green: "#167a3e", purple: "#6b2fb3" };
-let S = { mode: "full", size: Math.min(innerWidth, innerHeight) * .62, rot: 0, opacity: .9, ink: "blue", prec: 1, arms: true, a: 0, b: 60, lock: false, pin: false, x: 0, y: 0, open: false };
-const D = { mode: S.mode, size: S.size, opacity: S.opacity, ink: S.ink, prec: S.prec, arms: true };
+let S = { mode: "full", size: Math.min(innerWidth, innerHeight) * .62, rot: 0, opacity: .9, ink: "blue", prec: 1, arms: true, bearing: false, a: 0, b: 60, lock: false, pin: false, x: 0, y: 0, open: false };
+const D = { mode: S.mode, size: S.size, opacity: S.opacity, ink: S.ink, prec: S.prec, arms: true, bearing: false };
 root.innerHTML = `<style>
 :host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .pp{position:absolute;pointer-events:none;touch-action:none}.pp svg{width:100%;height:100%;overflow:visible;display:block}
@@ -32,11 +32,13 @@ root.innerHTML = `<style>
   <div class="seg" role="group" aria-label="Shape"><button id="mFull">Full 360°</button><button id="mHalf">Half 0–180°</button></div>
   <div class="row"><button id="rl" aria-label="Rotate 15 degrees anticlockwise">⟲ 15°</button><button id="rr" aria-label="Rotate 15 degrees clockwise">⟳ 15°</button><label>Turn <input type="number" id="rot" step="1" style="width:70px" aria-label="Rotation in degrees">°</label></div>
   <div class="row more"><button id="armsB" aria-pressed="true">Measuring arms</button><label>Precision <select id="prec" aria-label="Precision"><option value="1">1°</option><option value="0.5">0.5°</option><option value="0.1">0.1°</option></select></label></div>
+  <div class="row more"><label><input type="checkbox" id="bearB"> Bearing mode (0° is north, clockwise)</label></div>
   <div class="row more"><label>Colour <select id="ink">${Object.keys(INK).map(k => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></label><label class="grow">See-through <input type="range" id="op" min="0.3" max="1" step="0.05" aria-label="Opacity"></label></div>
-  <div class="row more"><button id="pinB" aria-pressed="false" title="Keep the centre on the same point of the page while you scroll or zoom, for example on Google Maps">Pin centre</button><button id="lockB" aria-pressed="false" title="Clicks go through to the page">Lock in place</button><button id="center">Centre</button><button id="resetB">Reset</button></div>
+  <div class="row more"><button id="pinB" aria-pressed="false" title="Keep the centre on the same point of the page while you scroll or zoom">Pin centre</button><button id="lockB" aria-pressed="false" title="Clicks go through to the page">Lock in place</button><button id="center">Centre</button><button id="resetB">Reset</button></div>
   <button class="pri" id="shotB">📷 Screenshot my measurement</button>
   <p class="hint more">Drag to move · corner ● to resize · top knob to rotate (Shift: 15° steps) · drag the yellow dots to measure. Keys: arrows move, [ ] rotate, + − resize, P pins the centre.</p>
-  <p class="hint more"><b>Pin centre</b> keeps the middle of the protractor on the same point of the page while you scroll or zoom, so it stays on your reference point on a map. Dragging while pinned moves the pin.</p>
+  <p class="hint more"><b>Pin centre</b> keeps the middle of the protractor on the same point of the page while you scroll or zoom, so it stays on your reference point. Dragging while pinned moves the pin.</p>
+  <p class="hint more"><b>Bearing mode</b> relabels the dial for bearings: 0° at the top (north), counting clockwise, readings shown as three figures (045°). Rotate the protractor so its N lines up with the map's north. Arm 1 is your reference line; the big reading is arm 2's bearing, with its back bearing.</p>
   <p class="hint more"><b>Address bar:</b> type <kbd>angle</kbd> then <kbd>half</kbd>, <kbd>45</kbd>, <kbd>rotate 30</kbd> or <kbd>shot</kbd>.</p>
   <p class="sr" id="live" aria-live="polite"></p>
 </div>`;
@@ -54,7 +56,12 @@ function draw() {
     const [sx1, sy1] = pt(a, 44), [sx2, sy2] = pt(a, R - (half ? 78 : 58)); parts.push(`<line x1="${sx1}" y1="${sy1}" x2="${sx2}" y2="${sy2}" stroke="${ink}" stroke-opacity=".35" stroke-width=".8"/>`);
     const lab = (val, r, size, col) => { const [x, y] = pt(a, r); parts.push(`<text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="600" text-anchor="middle" dominant-baseline="central" transform="rotate(${90 - a} ${x} ${y})">${val}</text>`); };
     if (half) { lab(180 - a, R - 36, 15, ink); lab(a, R - 60, 12, "#c0262d"); } // outer: clockwise from the left; inner: anticlockwise from the right
+    else if (S.bearing) lab(norm(90 - a), R - 38, 14, ink); // bearing scale: 0 at the top, clockwise
     else lab(a, R - 38, 14, ink);
+  }
+  if (S.bearing && !half) { // cardinal letters and a north arrow, so the dial reads like a compass
+    for (const [a, t] of [[90, "N"], [0, "E"], [270, "S"], [180, "W"]]) { const [x, y] = pt(a, R - 72); parts.push(`<text x="${x}" y="${y}" fill="#c0262d" font-size="19" font-weight="800" text-anchor="middle" dominant-baseline="central">${t}</text>`); }
+    parts.push(`<path d="M 0 ${-R + 4} L 7 ${-R + 24} L -7 ${-R + 24} Z" fill="#c0262d"/>`);
   }
   parts.push(half ? `<path d="M -44 0 A 44 44 0 0 1 44 0" fill="none" stroke="${ink}" stroke-width="1.6"/><line x1="${-R}" y1="0" x2="${R}" y2="0" stroke="${ink}" stroke-width="2"/>` : `<circle r="44" fill="none" stroke="${ink}" stroke-width="1.6"/><circle r="${R - 58}" fill="none" stroke="${ink}" stroke-opacity=".45" stroke-width="1"/>`);
   parts.push(`<line x1="-10" y1="0" x2="10" y2="0" stroke="${ink}" stroke-width="2"/><line x1="0" y1="-10" x2="0" y2="${half ? 0 : 10}" stroke="${ink}" stroke-width="2"/>`);
@@ -71,10 +78,13 @@ function place() { // the box is always square, centred on (x, y)
   pp.style.cssText = `left:${S.x - S.size / 2}px;top:${S.y - S.size / 2}px;width:${S.size}px;height:${S.size}px;opacity:${S.opacity}`;
   pp.classList.toggle("lock", S.lock); reading();
 }
+const bearingOf = k => norm(90 + S.rot - S[k]); // arm angle in the protractor frame → bearing: 0 north, clockwise, protractor rotation included
+const pad3 = v => String(Math.round(v) % 360).padStart(3, "0");
 function reading() {
   const r = $("read"); if (!S.arms) { r.style.display = "none"; return; } r.style.display = "";
   const d = norm(S.b - S.a), small = Math.min(d, 360 - d), f = v => v.toFixed(dec()) + "°";
-  r.innerHTML = S.mode === "half" ? f(small) : `${f(small)}<small>reflex ${f(360 - small)}</small>`;
+  if (S.bearing) { const bb = bearingOf("b"); r.innerHTML = `${pad3(bb)}°<small>back ${pad3(bb + 180)}° · arm 1 ${pad3(bearingOf("a"))}°</small>`; }
+  else r.innerHTML = S.mode === "half" ? f(small) : `${f(small)}<small>reflex ${f(360 - small)}</small>`;
   const k = S.size / 500; r.style.left = S.x + "px"; r.style.top = (S.y + (S.mode === "half" ? 34 * k + 22 : 90 * k)) + "px";
 }
 const say = t => { $("live").textContent = ""; setTimeout(() => $("live").textContent = t, 20); };
@@ -132,18 +142,26 @@ function bind() {
     if (e.key === "ArrowLeft") S.x -= big; else if (e.key === "ArrowRight") S.x += big; else if (e.key === "ArrowUp") S.y -= big; else if (e.key === "ArrowDown") S.y += big;
     else if (e.key === "[") rotateBy(-(e.shiftKey ? 15 : 1)); else if (e.key === "]") rotateBy(e.shiftKey ? 15 : 1);
     else if (e.key === "+" || e.key === "=") S.size *= 1.05; else if (e.key === "-") S.size /= 1.05;
-    else if (e.key === "p" || e.key === "P") setPin(!S.pin); else hit = false;
+    else if (e.key === "p" || e.key === "P") setPin(!S.pin);
+    else if (e.key === "b" || e.key === "B") setBearing(!S.bearing); else hit = false;
     if (hit) { e.preventDefault(); place(); if (S.pin && e.key !== "p" && e.key !== "P") anchorPin(); save(); } };
   $("knob").onkeydown = e => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); rotateBy(d * (e.shiftKey ? 15 : 1)); $("knob").focus(); } };
 }
 function rotateBy(d) { S.rot = Math.round(((S.rot + d + 540) % 360) - 180); draw(); $("rot").value = S.rot; say(`Rotated to ${S.rot} degrees`); save(); }
 
 /* ---------- the toolbar ---------- */
-function syncBar() { $("mFull").setAttribute("aria-pressed", String(S.mode === "full")); $("mHalf").setAttribute("aria-pressed", String(S.mode === "half")); $("rot").value = S.rot; $("prec").value = String(S.prec); $("ink").value = S.ink; $("op").value = S.opacity; $("armsB").setAttribute("aria-pressed", String(S.arms)); $("lockB").setAttribute("aria-pressed", String(S.lock)); $("lockB").textContent = S.lock ? "Unlock" : "Lock in place"; $("pinB").setAttribute("aria-pressed", String(S.pin)); $("pinB").textContent = S.pin ? "Unpin centre" : "Pin centre"; }
-function setMode(m) { S.mode = m; if (m === "half") { S.a = norm(S.a) > 180 ? 0 : S.a; S.b = norm(S.b) > 180 ? 60 : S.b; } draw(); syncBar(); save(); say(m === "half" ? "Half protractor, 0 to 180 degrees" : "Full protractor, 360 degrees"); }
+function syncBar() { $("mFull").setAttribute("aria-pressed", String(S.mode === "full")); $("mHalf").setAttribute("aria-pressed", String(S.mode === "half")); $("rot").value = S.rot; $("prec").value = String(S.prec); $("ink").value = S.ink; $("op").value = S.opacity; $("armsB").setAttribute("aria-pressed", String(S.arms)); $("bearB").checked = S.bearing; $("lockB").setAttribute("aria-pressed", String(S.lock)); $("lockB").textContent = S.lock ? "Unlock" : "Lock in place"; $("pinB").setAttribute("aria-pressed", String(S.pin)); $("pinB").textContent = S.pin ? "Unpin centre" : "Pin centre"; }
+function setMode(m) { S.mode = m; if (m === "half") { S.bearing = false; S.a = norm(S.a) > 180 ? 0 : S.a; S.b = norm(S.b) > 180 ? 60 : S.b; } draw(); syncBar(); save(); say(m === "half" ? "Half protractor, 0 to 180 degrees" : "Full protractor, 360 degrees"); }
+function setBearing(on) {
+  if (on && S.mode === "half") setMode("full"); // bearings need the full circle
+  S.bearing = on;
+  if (on) { S.arms = true; S.a = 90; S.b = 45; } // arm 1 to north, arm 2 to north-east: a worked example on the dial
+  draw(); syncBar(); save();
+  say(on ? "Bearing mode: 0 degrees is north, counting clockwise. Arm 2 bearing 045 degrees" : "Bearing mode off");
+}
 $("mFull").onclick = () => setMode("full"); $("mHalf").onclick = () => setMode("half");
 $("rl").onclick = () => rotateBy(-15); $("rr").onclick = () => rotateBy(15); $("rot").onchange = () => { S.rot = 0; rotateBy(+$("rot").value || 0); };
-$("armsB").onclick = () => { S.arms = !S.arms; draw(); syncBar(); save(); }; $("prec").onchange = () => { S.prec = +$("prec").value; S.a = snap(S.a); S.b = snap(S.b); draw(); save(); };
+$("armsB").onclick = () => { S.arms = !S.arms; draw(); syncBar(); save(); }; $("bearB").onchange = () => setBearing($("bearB").checked); $("prec").onchange = () => { S.prec = +$("prec").value; S.a = snap(S.a); S.b = snap(S.b); draw(); save(); };
 $("ink").onchange = () => { S.ink = $("ink").value; draw(); save(); }; $("op").oninput = () => { S.opacity = +$("op").value; place(); save(); };
 $("pinB").onclick = () => setPin(!S.pin);
 $("lockB").onclick = () => { S.lock = !S.lock; place(); syncBar(); say(S.lock ? "Locked: clicks go through to the page" : "Unlocked"); };
@@ -159,13 +177,13 @@ async function shot() {
   const bar = $("bar"); bar.style.visibility = "hidden"; root.activeElement?.blur?.();
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const d = norm(S.b - S.a), small = Math.min(d, 360 - d);
-  const r = await chrome.runtime.sendMessage({ type: "shot", meta: { angle: S.arms ? small.toFixed(dec()) : null, reflex: S.arms && S.mode === "full" ? (360 - small).toFixed(dec()) : null, mode: S.mode, rotation: S.rot } }).catch(e => ({ error: String(e) }));
+  const r = await chrome.runtime.sendMessage({ type: "shot", meta: { angle: S.arms ? small.toFixed(dec()) : null, reflex: S.arms && S.mode === "full" && !S.bearing ? (360 - small).toFixed(dec()) : null, bearing: S.arms && S.bearing ? pad3(bearingOf("b")) : null, backBearing: S.arms && S.bearing ? pad3(bearingOf("b") + 180) : null, mode: S.mode, rotation: S.rot } }).catch(e => ({ error: String(e) }));
   bar.style.visibility = ""; say(r?.error ? "The screenshot didn’t work: " + r.error : "Screenshot taken. It opened in a new tab.");
 }
 $("shotB").onclick = shot;
 
 /* ---------- open, close, remember ---------- */
-let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => chrome.storage.local.set({ pp: { mode: S.mode, size: S.size, opacity: S.opacity, ink: S.ink, prec: S.prec, arms: S.arms } }), 300); };
+let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => chrome.storage.local.set({ pp: { mode: S.mode, size: S.size, opacity: S.opacity, ink: S.ink, prec: S.prec, arms: S.arms, bearing: S.bearing } }), 300); };
 function open() { if (!S.open) { document.documentElement.append(host); S.open = true; if (!S.x) { S.x = innerWidth / 2; S.y = innerHeight / 2; } } draw(); syncBar(); if (S.pin) { anchorPin(); if (!pinRAF) pinRAF = requestAnimationFrame(pinStep); } $("body").focus({ preventScroll: true }); }
 function close() { host.remove(); S.open = false; if (pinRAF) { cancelAnimationFrame(pinRAF); pinRAF = 0; } }
 chrome.runtime.onMessage.addListener(m => {
@@ -174,6 +192,7 @@ chrome.runtime.onMessage.addListener(m => {
   if (m.cmd === "mode") { open(); setMode(m.arg); }
   if (m.cmd === "rotate") { open(); rotateBy(m.arg); }
   if (m.cmd === "angle") { open(); S.arms = true; S.b = norm(S.a + m.arg); if (S.mode === "half" && m.arg > 180) setMode("full"); draw(); syncBar(); say(`Arms set ${m.arg} degrees apart`); }
+  if (m.cmd === "bearing") { open(); setBearing(true); }
   if (m.cmd === "shot") { open(); shot(); }
 });
 window.__pp = { S, open, close, setMode, rotateBy, draw }; // for testing
