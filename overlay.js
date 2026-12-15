@@ -7,7 +7,7 @@ const host = document.createElement("div"); host.id = "protractor-protector";
 host.style.cssText = "position:fixed;inset:0;z-index:2147483646;pointer-events:none";
 const root = host.attachShadow({ mode: "open" });
 const R = 210, INK = { blue: "#1f4fd1", black: "#16181d", red: "#c0262d", green: "#167a3e", purple: "#6b2fb3" };
-let S = { mode: "full", size: Math.min(innerWidth, innerHeight) * .62, rot: 0, opacity: .9, ink: "blue", prec: 1, arms: true, a: 0, b: 60, lock: false, x: 0, y: 0, open: false };
+let S = { mode: "full", size: Math.min(innerWidth, innerHeight) * .62, rot: 0, opacity: .9, ink: "blue", prec: 1, arms: true, a: 0, b: 60, lock: false, pin: false, x: 0, y: 0, open: false };
 const D = { mode: S.mode, size: S.size, opacity: S.opacity, ink: S.ink, prec: S.prec, arms: true };
 root.innerHTML = `<style>
 :host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -33,9 +33,10 @@ root.innerHTML = `<style>
   <div class="row"><button id="rl" aria-label="Rotate 15 degrees anticlockwise">⟲ 15°</button><button id="rr" aria-label="Rotate 15 degrees clockwise">⟳ 15°</button><label>Turn <input type="number" id="rot" step="1" style="width:70px" aria-label="Rotation in degrees">°</label></div>
   <div class="row more"><button id="armsB" aria-pressed="true">Measuring arms</button><label>Precision <select id="prec" aria-label="Precision"><option value="1">1°</option><option value="0.5">0.5°</option><option value="0.1">0.1°</option></select></label></div>
   <div class="row more"><label>Colour <select id="ink">${Object.keys(INK).map(k => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></label><label class="grow">See-through <input type="range" id="op" min="0.3" max="1" step="0.05" aria-label="Opacity"></label></div>
-  <div class="row more"><button id="lockB" aria-pressed="false" title="Clicks go through to the page">Lock in place</button><button id="center">Centre</button><button id="resetB">Reset</button></div>
+  <div class="row more"><button id="pinB" aria-pressed="false" title="Keep the centre on the same point of the page while you scroll or zoom, for example on Google Maps">Pin centre</button><button id="lockB" aria-pressed="false" title="Clicks go through to the page">Lock in place</button><button id="center">Centre</button><button id="resetB">Reset</button></div>
   <button class="pri" id="shotB">📷 Screenshot my measurement</button>
-  <p class="hint more">Drag to move · corner ● to resize · top knob to rotate (Shift: 15° steps) · drag the yellow dots to measure. Keys: arrows move, [ ] rotate, + − resize.</p>
+  <p class="hint more">Drag to move · corner ● to resize · top knob to rotate (Shift: 15° steps) · drag the yellow dots to measure. Keys: arrows move, [ ] rotate, + − resize, P pins the centre.</p>
+  <p class="hint more"><b>Pin centre</b> keeps the middle of the protractor on the same point of the page while you scroll or zoom, so it stays on your reference point on a map. Dragging while pinned moves the pin.</p>
   <p class="hint more"><b>Address bar:</b> type <kbd>angle</kbd> then <kbd>half</kbd>, <kbd>45</kbd>, <kbd>rotate 30</kbd> or <kbd>shot</kbd>.</p>
   <p class="sr" id="live" aria-live="polite"></p>
 </div>`;
@@ -80,11 +81,45 @@ const say = t => { $("live").textContent = ""; setTimeout(() => $("live").textCo
 const centre = () => { const b = pp.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
 const screenAngle = e => { const [cx, cy] = centre(); return Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI; }; // clockwise on screen
 
+/* ---------- pin: keep the centre on the same point of the page ----------
+   The centre is anchored to the page element underneath it, as fractions of that element's box.
+   Each frame the anchor is re-read, so the centre follows the page when it scrolls, zooms or pans
+   (map tiles move and scale the same way), and the protractor rescales with the page. If the
+   anchored element is replaced, as map tiles are at a new zoom level, the anchor is re-taken from
+   the current centre, so the pin survives the swap. */
+let pinRef = null, pinFrac = [0, 0], pinW = 1, pinSize = 0, pinRAF = 0, dragging = false;
+function pageElAt(x, y) { for (const el of document.elementsFromPoint(x, y)) { if (el !== host && !host.contains(el)) return el; } return document.body; }
+function anchorPin() {
+  pinRef = pageElAt(S.x, S.y);
+  const r = pinRef.getBoundingClientRect();
+  pinFrac = [r.width ? (S.x - r.left) / r.width : 0, r.height ? (S.y - r.top) / r.height : 0];
+  pinW = r.width || 1; pinSize = S.size;
+}
+function pinStep() {
+  if (!S.pin || !S.open) { pinRAF = 0; return; }
+  if (!dragging) {
+    if (!pinRef || !pinRef.isConnected) anchorPin();
+    const r = pinRef.getBoundingClientRect();
+    if (r.width > 0) {
+      S.x = r.left + pinFrac[0] * r.width; S.y = r.top + pinFrac[1] * r.height;
+      S.size = Math.max(180, Math.min(Math.max(innerWidth, innerHeight) * 1.4, pinSize * (r.width / pinW)));
+      place();
+    }
+  }
+  pinRAF = requestAnimationFrame(pinStep);
+}
+function setPin(on) {
+  S.pin = on;
+  if (on) { anchorPin(); if (!pinRAF) pinRAF = requestAnimationFrame(pinStep); }
+  else if (pinRAF) { cancelAnimationFrame(pinRAF); pinRAF = 0; }
+  syncBar(); say(on ? "Centre pinned to this point of the page" : "Centre unpinned");
+}
+
 /* ---------- dragging, rotating, resizing and measuring ---------- */
 // the pointer is followed on the whole window, so redrawing (which replaces handles) never interrupts a drag
-function drag(el, move, done) { el.onpointerdown = e => { if (S.lock) return; e.preventDefault(); e.stopPropagation(); const start = { x: e.clientX, y: e.clientY, sx: S.x, sy: S.y, size: S.size };
+function drag(el, move, done) { el.onpointerdown = e => { if (S.lock) return; e.preventDefault(); e.stopPropagation(); dragging = true; const start = { x: e.clientX, y: e.clientY, sx: S.x, sy: S.y, size: S.size };
   const de = document.documentElement, us = de.style.userSelect; de.style.userSelect = "none"; getSelection()?.removeAllRanges(); // no stray text selection under the drag
-  const mv = m => move(m, start), up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); de.style.userSelect = us; save(); done?.(); };
+  const mv = m => move(m, start), up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); de.style.userSelect = us; dragging = false; if (S.pin) anchorPin(); save(); done?.(); };
   addEventListener("pointermove", mv); addEventListener("pointerup", up); }; }
 function bind() {
   drag($("body"), (m, s) => { S.x = s.sx + m.clientX - s.x; S.y = s.sy + m.clientY - s.y; place(); });
@@ -96,22 +131,24 @@ function bind() {
   $("body").onkeydown = e => { const big = e.shiftKey ? 10 : 1; let hit = true;
     if (e.key === "ArrowLeft") S.x -= big; else if (e.key === "ArrowRight") S.x += big; else if (e.key === "ArrowUp") S.y -= big; else if (e.key === "ArrowDown") S.y += big;
     else if (e.key === "[") rotateBy(-(e.shiftKey ? 15 : 1)); else if (e.key === "]") rotateBy(e.shiftKey ? 15 : 1);
-    else if (e.key === "+" || e.key === "=") S.size *= 1.05; else if (e.key === "-") S.size /= 1.05; else hit = false;
-    if (hit) { e.preventDefault(); place(); save(); } };
+    else if (e.key === "+" || e.key === "=") S.size *= 1.05; else if (e.key === "-") S.size /= 1.05;
+    else if (e.key === "p" || e.key === "P") setPin(!S.pin); else hit = false;
+    if (hit) { e.preventDefault(); place(); if (S.pin && e.key !== "p" && e.key !== "P") anchorPin(); save(); } };
   $("knob").onkeydown = e => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); rotateBy(d * (e.shiftKey ? 15 : 1)); $("knob").focus(); } };
 }
 function rotateBy(d) { S.rot = Math.round(((S.rot + d + 540) % 360) - 180); draw(); $("rot").value = S.rot; say(`Rotated to ${S.rot} degrees`); save(); }
 
 /* ---------- the toolbar ---------- */
-function syncBar() { $("mFull").setAttribute("aria-pressed", String(S.mode === "full")); $("mHalf").setAttribute("aria-pressed", String(S.mode === "half")); $("rot").value = S.rot; $("prec").value = String(S.prec); $("ink").value = S.ink; $("op").value = S.opacity; $("armsB").setAttribute("aria-pressed", String(S.arms)); $("lockB").setAttribute("aria-pressed", String(S.lock)); $("lockB").textContent = S.lock ? "Unlock" : "Lock in place"; }
+function syncBar() { $("mFull").setAttribute("aria-pressed", String(S.mode === "full")); $("mHalf").setAttribute("aria-pressed", String(S.mode === "half")); $("rot").value = S.rot; $("prec").value = String(S.prec); $("ink").value = S.ink; $("op").value = S.opacity; $("armsB").setAttribute("aria-pressed", String(S.arms)); $("lockB").setAttribute("aria-pressed", String(S.lock)); $("lockB").textContent = S.lock ? "Unlock" : "Lock in place"; $("pinB").setAttribute("aria-pressed", String(S.pin)); $("pinB").textContent = S.pin ? "Unpin centre" : "Pin centre"; }
 function setMode(m) { S.mode = m; if (m === "half") { S.a = norm(S.a) > 180 ? 0 : S.a; S.b = norm(S.b) > 180 ? 60 : S.b; } draw(); syncBar(); save(); say(m === "half" ? "Half protractor, 0 to 180 degrees" : "Full protractor, 360 degrees"); }
 $("mFull").onclick = () => setMode("full"); $("mHalf").onclick = () => setMode("half");
 $("rl").onclick = () => rotateBy(-15); $("rr").onclick = () => rotateBy(15); $("rot").onchange = () => { S.rot = 0; rotateBy(+$("rot").value || 0); };
 $("armsB").onclick = () => { S.arms = !S.arms; draw(); syncBar(); save(); }; $("prec").onchange = () => { S.prec = +$("prec").value; S.a = snap(S.a); S.b = snap(S.b); draw(); save(); };
 $("ink").onchange = () => { S.ink = $("ink").value; draw(); save(); }; $("op").oninput = () => { S.opacity = +$("op").value; place(); save(); };
+$("pinB").onclick = () => setPin(!S.pin);
 $("lockB").onclick = () => { S.lock = !S.lock; place(); syncBar(); say(S.lock ? "Locked: clicks go through to the page" : "Unlocked"); };
-$("center").onclick = () => { S.x = innerWidth / 2; S.y = innerHeight / 2; place(); };
-$("resetB").onclick = () => { Object.assign(S, D, { rot: 0, a: 0, b: 60, lock: false, x: innerWidth / 2, y: innerHeight / 2 }); draw(); syncBar(); save(); };
+$("center").onclick = () => { S.x = innerWidth / 2; S.y = innerHeight / 2; place(); if (S.pin) anchorPin(); };
+$("resetB").onclick = () => { Object.assign(S, D, { rot: 0, a: 0, b: 60, lock: false, x: innerWidth / 2, y: innerHeight / 2 }); setPin(false); draw(); syncBar(); save(); };
 $("min").onclick = () => { const b = $("bar"), m = !b.classList.contains("min"); b.classList.toggle("min", m); $("min").textContent = m ? "+" : "–"; $("min").setAttribute("aria-expanded", String(!m)); };
 $("x").onclick = () => close();
 { const g = $("grab"), bar = $("bar"); g.onpointerdown = e => { if (e.target.closest("button")) return; const r = bar.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; g.setPointerCapture(e.pointerId);
@@ -129,8 +166,8 @@ $("shotB").onclick = shot;
 
 /* ---------- open, close, remember ---------- */
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => chrome.storage.local.set({ pp: { mode: S.mode, size: S.size, opacity: S.opacity, ink: S.ink, prec: S.prec, arms: S.arms } }), 300); };
-function open() { if (!S.open) { document.documentElement.append(host); S.open = true; if (!S.x) { S.x = innerWidth / 2; S.y = innerHeight / 2; } } draw(); syncBar(); $("body").focus({ preventScroll: true }); }
-function close() { host.remove(); S.open = false; }
+function open() { if (!S.open) { document.documentElement.append(host); S.open = true; if (!S.x) { S.x = innerWidth / 2; S.y = innerHeight / 2; } } draw(); syncBar(); if (S.pin) { anchorPin(); if (!pinRAF) pinRAF = requestAnimationFrame(pinStep); } $("body").focus({ preventScroll: true }); }
+function close() { host.remove(); S.open = false; if (pinRAF) { cancelAnimationFrame(pinRAF); pinRAF = 0; } }
 chrome.runtime.onMessage.addListener(m => {
   if (m.cmd === "toggle") S.open ? close() : open();
   if (m.cmd === "show") open(); if (m.cmd === "close") close();

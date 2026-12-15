@@ -4,7 +4,10 @@
 Protractor Protector: On-Screen Protractor and Angle Measurer
 
 ## Summary (132 characters max)
-Measure angles on any page with a movable, rotatable full or half protractor. Screenshot your measurement as evidence.
+Measure angles on any page with a movable, rotatable protractor. Pin the centre while you scroll or zoom. Screenshot as evidence.
+
+## What's new in 2.1.0
+Pin centre: the middle of the protractor now stays on the same point of the page while you scroll, pan or zoom, and rescales with the page. Made for measuring on maps, after a reviewer's request.
 
 ## Description
 Protractor Protector puts a protractor over any web page, so students and teachers can measure angles in diagrams, maps, photos and online worksheets.
@@ -12,6 +15,7 @@ Protractor Protector puts a protractor over any web page, so students and teache
 A PROPER PROTRACTOR
 • Full 360° or half 0 to 180°, with the two scales of a real protractor.
 • Move, resize and rotate it freely: drag the knob, use ±15° buttons, or type an exact angle.
+• Pin the centre to a point on the page and it stays there while you scroll or zoom, ideal for maps.
 
 PRECISE MEASURING
 • Two measuring arms show the angle between them, to 1°, 0.5° or 0.1°.
