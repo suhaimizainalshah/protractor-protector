@@ -32,13 +32,13 @@ root.innerHTML = `<style>
   <div class="seg" role="group" aria-label="Shape"><button id="mFull">Full 360°</button><button id="mHalf">Half 0–180°</button></div>
   <div class="row"><button id="rl" aria-label="Rotate 15 degrees anticlockwise">⟲ 15°</button><button id="rr" aria-label="Rotate 15 degrees clockwise">⟳ 15°</button><label>Turn <input type="number" id="rot" step="1" style="width:70px" aria-label="Rotation in degrees">°</label></div>
   <div class="row more"><button id="armsB" aria-pressed="true">Measuring arms</button><label>Precision <select id="prec" aria-label="Precision"><option value="1">1°</option><option value="0.5">0.5°</option><option value="0.1">0.1°</option></select></label></div>
-  <div class="row more"><label><input type="checkbox" id="bearB"> Bearing mode (maps: 0° is north, clockwise)</label></div>
+  <div class="row more"><label><input type="checkbox" id="bearB"> Bearing mode (0° is north, clockwise)</label></div>
   <div class="row more"><label>Colour <select id="ink">${Object.keys(INK).map(k => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></label><label class="grow">See-through <input type="range" id="op" min="0.3" max="1" step="0.05" aria-label="Opacity"></label></div>
-  <div class="row more"><button id="pinB" aria-pressed="false" title="Keep the centre on the same point of the page while you scroll or zoom, for example on Google Maps">Pin centre</button><button id="lockB" aria-pressed="false" title="Clicks go through to the page">Lock in place</button><button id="center">Centre</button><button id="resetB">Reset</button></div>
+  <div class="row more"><button id="pinB" aria-pressed="false" title="Keep the centre on the same point of the page while you scroll or zoom">Pin centre</button><button id="lockB" aria-pressed="false" title="Clicks go through to the page">Lock in place</button><button id="center">Centre</button><button id="resetB">Reset</button></div>
   <button class="pri" id="shotB">📷 Screenshot my measurement</button>
   <p class="hint more">Drag to move · corner ● to resize · top knob to rotate (Shift: 15° steps) · drag the yellow dots to measure. Keys: arrows move, [ ] rotate, + − resize, P pins the centre.</p>
-  <p class="hint more"><b>Pin centre</b> keeps the middle of the protractor on the same point of the page while you scroll or zoom, so it stays on your reference point on a map. Dragging while pinned moves the pin.</p>
-  <p class="hint more"><b>Bearing mode</b> relabels the dial for map work: 0° at the top (north), counting clockwise, readings shown as three figures (045°). Rotate the protractor so its N lines up with the map's north. Arm 1 is your reference line; the big reading is arm 2's bearing, with its back bearing.</p>
+  <p class="hint more"><b>Pin centre</b> keeps the middle of the protractor on the same point of the page while you scroll or zoom, so it stays on your reference point. Dragging while pinned moves the pin.</p>
+  <p class="hint more"><b>Bearing mode</b> relabels the dial for bearings: 0° at the top (north), counting clockwise, readings shown as three figures (045°). Rotate the protractor so its N lines up with the map's north. Arm 1 is your reference line; the big reading is arm 2's bearing, with its back bearing.</p>
   <p class="hint more"><b>Address bar:</b> type <kbd>angle</kbd> then <kbd>half</kbd>, <kbd>45</kbd>, <kbd>rotate 30</kbd> or <kbd>shot</kbd>.</p>
   <p class="sr" id="live" aria-live="polite"></p>
 </div>`;

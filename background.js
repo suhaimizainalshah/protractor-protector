@@ -14,7 +14,7 @@ chrome.commands.onCommand.addListener(async c => { if (c === "toggle-protractor"
 chrome.runtime.onInstalled.addListener(() => chrome.contextMenus.removeAll(() => {
   chrome.contextMenus.create({ id: "full", title: "Show the full protractor (360°)", contexts: ["page", "image", "action"] });
   chrome.contextMenus.create({ id: "half", title: "Show the half protractor (0 to 180°)", contexts: ["page", "image", "action"] });
-  chrome.contextMenus.create({ id: "bearing", title: "Show the protractor in bearing mode (maps)", contexts: ["page", "image", "action"] });
+  chrome.contextMenus.create({ id: "bearing", title: "Show the protractor in bearing mode", contexts: ["page", "image", "action"] });
 }));
 chrome.contextMenus.onClicked.addListener((i, tab) => i.menuItemId === "bearing" ? send(tab, "bearing") : send(tab, "mode", i.menuItemId));
 
@@ -30,7 +30,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
 
 /* the address bar: angle, angle half, angle full, angle 45, angle rotate 30, angle shot, angle off */
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const CMDS = [["half", "Half protractor, 0 to 180°"], ["full", "Full protractor, 360°"], ["bearing", "Bearing mode for maps: 0° is north, clockwise"], ["45", "Set the arms 45° apart (any number works)"], ["rotate 30", "Rotate the protractor by 30°"], ["shot", "Screenshot your measurement"], ["off", "Hide the protractor"]];
+const CMDS = [["half", "Half protractor, 0 to 180°"], ["full", "Full protractor, 360°"], ["bearing", "Bearing mode: 0° is north, clockwise"], ["45", "Set the arms 45° apart (any number works)"], ["rotate 30", "Rotate the protractor by 30°"], ["shot", "Screenshot your measurement"], ["off", "Hide the protractor"]];
 chrome.omnibox.setDefaultSuggestion({ description: "Protractor Protector: press Enter to show the protractor, or type <match>half</match>, <match>45</match>, <match>rotate 30</match> or <match>shot</match>" });
 chrome.omnibox.onInputChanged.addListener((text, suggest) => { const t = text.trim().toLowerCase(); suggest(CMDS.filter(([c]) => !t || c.startsWith(t.split(" ")[0]) || (/^\d/.test(t) && c === "45")).map(([c, d]) => ({ content: /^\d/.test(t) && c === "45" ? t : c, description: `<match>angle ${esc(/^\d/.test(t) && c === "45" ? t : c)}</match>  <dim>${esc(d)}</dim>` }))); });
 chrome.omnibox.onInputEntered.addListener(async text => {
