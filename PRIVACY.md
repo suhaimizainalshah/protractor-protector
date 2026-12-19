@@ -12,7 +12,7 @@ Protractor Protector collects no personal data, has no accounts, uses no analyti
 | --- | --- | --- |
 | Display settings (full or half protractor, size, colour, transparency, measuring precision) | Chrome’s local storage on your device | So the protractor looks the way you left it |
 | A screenshot of your measurement, taken only when you ask | Chrome’s temporary session storage on your device, until the browser closes | To show it on the evidence page for you to download or copy |
-| A name typed on the evidence page (optional) | This browser only | To save retyping it next time |
+| A name typed on the evidence page (optional) | This browser only, in the browser's local storage on your device, where it stays until you clear it (below) | To save retyping it next time |
 
 None of this is sent to the publisher or anyone else. Screenshots and names leave your device only if you choose to download, copy or share them yourself.
 
@@ -27,7 +27,7 @@ The extension uses no remote code: everything runs from files inside the extensi
 Protractor Protector is designed for classroom use. It collects no information from anyone, including students and children under 13 or under 18.
 
 ## Deleting your data
-Close the browser to clear any screenshot held in session storage. To remove everything, uninstall the extension, or clear its data from `chrome://extensions` (Details → Site settings) or Chrome’s settings.
+Close the browser to clear any screenshot held in session storage. To clear a remembered name, delete the text in the name box on the evidence page: the stored copy is overwritten as you type, so an empty box means no name is kept. To remove everything, uninstall the extension, or clear its data from `chrome://extensions` (Details → Site settings) or Chrome’s settings.
 
 ## Changes to this policy
 Any changes will be posted here, with a new effective date.

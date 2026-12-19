@@ -21,6 +21,7 @@ chrome.contextMenus.onClicked.addListener((i, tab) => i.menuItemId === "bearing"
 /* screenshots: the page with the protractor and the reading, then an evidence page to add a name and download */
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (m.type !== "shot") return;
+  if (!sender.tab || sender.tab.windowId == null) { reply({ error: "No tab to capture." }); return; }
   chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "png" }).then(async img => {
     await chrome.storage.session.set({ shot: { img, ...m.meta, url: sender.tab.url, title: sender.tab.title, at: Date.now() } });
     chrome.tabs.create({ url: chrome.runtime.getURL("shot.html") }); reply({ ok: true });
